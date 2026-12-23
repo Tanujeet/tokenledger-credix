@@ -47,7 +47,7 @@ export async function POST(request: Request, context: {params: Promise<{action:s
         method:'POST',headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY,'Content-Type':'application/json'},
         signal:AbortSignal.timeout(12000),
         body:JSON.stringify({model:'openai/gpt-oss-20b',max_completion_tokens:3000,response_format:{type:'json_schema',json_schema:{name:'workload_intake',strict:true,schema:z.toJSONSchema(intakeSchema)}},
-          messages:[{role:'system',content:intakePrompt+' '+JSON.stringify({models:models.map(m=>m.id),tasks,quality})},
+          messages:[{role:'system',content:intakePrompt+' '+JSON.stringify({models:models.filter(m=>!m.legacy).map(m=>m.id),tasks,quality})},
             {role:'user',content:parsed.data.description}]})
       });
       if (!response.ok) return fail('AI intake is unavailable. Use the manual form below.',502);

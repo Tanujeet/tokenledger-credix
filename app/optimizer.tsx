@@ -77,8 +77,8 @@ export default function Optimizer() {
         return <fieldset className="panel" key={index}>
           <legend>Workload {index+1}</legend>
           <div className="fields">
-            <label>Provider<select value={provider} onChange={e=>edit(index,'model',models.find(model=>model.provider===e.target.value)!.id)}>{[...new Set(models.map(model=>model.provider))].map(name=><option key={name}>{name}</option>)}</select></label>
-            <label>Model{mark('model')}<select value={line.model} onChange={e=>edit(index,'model',e.target.value)}>{models.filter(model=>model.provider===provider).map(model=><option key={model.id}>{model.id}</option>)}</select></label>
+            <label>Provider<select value={provider} onChange={e=>edit(index,'model',models.find(model=>model.provider===e.target.value&&!model.legacy)!.id)}>{[...new Set(models.map(model=>model.provider))].map(name=><option key={name}>{name}</option>)}</select></label>
+            <label>Model{mark('model')}<select value={line.model} onChange={e=>edit(index,'model',e.target.value)}>{models.filter(model=>model.provider===provider&&(!model.legacy||model.id===line.model)).map(model=><option key={model.id}>{model.id}</option>)}</select></label>
             <label>Task{mark('task')}<select value={line.task} onChange={e=>edit(index,'task',e.target.value as Line['task'])}>{tasks.map(task=><option key={task}>{task}</option>)}</select></label>
             <label>Quality{mark('quality')}<select value={line.quality} onChange={e=>edit(index,'quality',e.target.value as Line['quality'])}>{quality.map(value=><option key={value}>{value}</option>)}</select></label>
             {numbers.map(([key,label,min,max])=><label key={key}>{label}{mark(key)}<input required type="number" min={min} max={max} step={max===100?'any':1} value={Number.isFinite(line[key])?line[key]:''} onChange={e=>edit(index,key,e.target.valueAsNumber)}/></label>)}

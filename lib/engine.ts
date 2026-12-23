@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const tasks = ['Chat', 'Classification / extraction', 'Summarisation', 'Code generation', 'RAG / Q&A', 'Agentic / multi-step'] as const;
 export const quality = ['Cheapest that works', 'Good enough is fine', 'Must stay frontier'] as const;
-type Model = { id: string; provider: string; tier: number; input: number; output: number; read?: number; write?: number; batch?: number; floor?: number };
+type Model = { id: string; provider: string; tier: number; input: number; output: number; read?: number; write?: number; batch?: number; floor?: number; legacy?: boolean; context?: number };
 export const sources = [
   ['OpenAI', 'https://openai.com/api/pricing/', 'https://platform.openai.com/docs/models/gpt-5.4'],
   ['Anthropic', 'https://platform.claude.com/docs/en/about-claude/pricing', 'https://platform.claude.com/docs/en/about-claude/models/overview'],
@@ -18,10 +18,11 @@ const groups: [string, number, number, number?, number?, number?, number?][][] =
   [['gemini-4-carbon',4,20,.2,4,.5,4096],['gemini-4-neon',3,15,.15,3,.5,4096],['gemini-4-hydrogen',1.5,7.5,.075,1.5,.5,4096]],
   [['mistral-large-latest',.7,2,.07,.7],['mistral-medium-latest',.4,2],['mistral-small-latest',.15,.6]],
   [['deepseek-v4-pro',1.32,3.96,.044,1.32],['deepseek-flash',.3,1.2,.006,.3]],
-  [['meta-llama/llama-4-maverick-17b-128e-instruct',.2,.6],['llama-3.3-70b-versatile',.59,.79],['llama-3.1-8b-instant',.05,.08]],
+  [['qwen/qwen3.8-27b',.8,4],['openai/gpt-oss-120b',.33,.71,.17,.33,undefined,1024],['openai/gpt-oss-20b',.17,.36,.09,.17,undefined,1024],['meta-llama/llama-4-maverick-17b-128e-instruct',.2,.6],['llama-3.3-70b-versatile',.59,.79],['llama-3.1-8b-instant',.05,.08]],
 ];
 export const models: Model[] = groups.flatMap((group, index) => group.map(([id,input,output,read,write,batch,floor], rank) => ({
   id, provider:sources[index][0], tier:3-rank%3, input, output, read, write, batch, floor,
+  legacy: index === 5 && rank >= 3, context: index === 5 ? 131072 : undefined,
 })));
 export const lineSchema = z.object({
   model: z.string().refine(id => models.some(model => model.id === id)),
@@ -51,14 +52,15 @@ export function calculate(lines: Line[]) {
   const rows = lines.map(line => {
     const current = models.find(model => model.id === line.model)!;
     const required = quality.indexOf(line.quality)+1;
-    const options = models.filter(m => tier(m, line.task) >= required)
+    const available = models.filter(m => !m.legacy && (!m.context || line.input + line.output <= m.context));
+    const options = available.filter(m => tier(m, line.task) >= required)
       .map(m => ({model:m, tier:tier(m,line.task), cost:listCost(line,m)}))
       .sort((a,b) => a.cost-b.cost).slice(0,3);
     const baseline = listCost(line,current);
     const replacement = options[0]?.cost < baseline ? options[0].model : current;
-    const small = models.filter(m => tier(m,line.task) === 1)
+    const small = available.filter(m => tier(m,line.task) === 1)
       .sort((a,b) => listCost(line,a)-listCost(line,b))[0];
-    const canRoute = required === 2 && ['Chat', 'Classification / extraction', 'RAG / Q&A'].includes(line.task) && small && listCost(line,small) < baseline;
+    const canRoute = !current.legacy && required === 2 && ['Chat', 'Classification / extraction', 'RAG / Q&A'].includes(line.task) && small && listCost(line,small) < baseline;
     const afterRouting = canRoute ? baseline*.8 + listCost(line,small)*.2 : baseline;
     const afterSwap = listCost(line,replacement);
     const route = afterRouting < afterSwap;
@@ -79,7 +81,7 @@ export function calculate(lines: Line[]) {
     return {line, baseline, optimized, levers, options, recommended:route ? current.id+' + '+small.id : replacement.id,
       reason:route ? 'Route 20% of requests to a smaller model as an easy-traffic scenario.' :
         replacement !== current ? 'This model has the lowest list cost among the options that meet your task tier.' :
-        'The current model is already the lowest-cost eligible option or cheaper than the eligible alternatives.'};
+        current.legacy ? 'This saved workload uses a legacy model. Compare the available options before migrating.' : 'The current model is already the lowest-cost eligible option or cheaper than the eligible alternatives.'};
   });
   const current = rows.reduce((sum,r) => sum+r.baseline,0);
   const optimized = rows.reduce((sum,r) => sum+r.optimized,0);

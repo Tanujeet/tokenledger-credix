@@ -41,7 +41,13 @@ USD per million tokens. Verify exact model availability and rates for the submis
 - deepseek-flash: peak input $0.30 / output $1.20 / cache hit $0.006.
 - Cache misses use standard input pricing. [Official pricing](https://api-docs.deepseek.com/quick_start/pricing)
 
-## Groq
+## Groq (current model cards checked 2026-12-23)
+
+- Qwen 3.8 27B: input $0.80 / output $4.00. [Model card](https://console.groq.com/docs/model/qwen/qwen3.8-27b)
+- GPT-OSS 120B: input $0.33 / output $0.71 / cached input $0.17. [Model card](https://console.groq.com/docs/model/openai/gpt-oss-120b)
+- GPT-OSS 20B: input $0.17 / output $0.36 / cached input $0.09. [Model card](https://console.groq.com/docs/model/openai/gpt-oss-20b)
+
+Legacy estimates for previously saved reports
 
 - Llama 4 Maverick: input $0.20 / output $0.60.
 - Llama 3.3 70B: input $0.59 / output $0.79.

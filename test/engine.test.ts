@@ -28,3 +28,10 @@ test('rejects invented model IDs and invalid percentages',()=>{
   assert.ok(!intakeSchema.safeParse({lines:[{...line,model:'invented',inferred:[]}]}).success);
   assert.ok(!intakeSchema.safeParse({lines:[{...line,batch:101,inferred:[]}]}).success);
 });
+
+test('keeps old reports readable and excludes retired or undersized Groq options',()=>{
+  assert.equal(row({model:'llama-3.1-8b-instant'}).baseline,140);
+  const long = row({input:180000,quality:'Cheapest that works'});
+  assert.ok(long.options.every(option=>option.model.provider!=='Groq'));
+  assert.ok(!long.recommended.includes('llama-3.1-8b-instant'));
+});

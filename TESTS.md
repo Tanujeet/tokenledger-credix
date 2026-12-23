@@ -10,3 +10,4 @@ Run `npm test`. All tests are in `test/engine.test.ts`.
 6. Multiple workloads aggregate and commitment savings stay separate.
 7. Valid intake accepts marked inferences.
 8. Invalid intake rejects unknown models and impossible percentages.
+9. Legacy Groq workloads remain readable and recommendations respect context limits.
