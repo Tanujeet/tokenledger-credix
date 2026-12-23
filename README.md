@@ -25,4 +25,4 @@ TokenLedger estimates LLM API spend for engineers and founders. It compares mode
 
 [Local calculator walkthrough](docs/demo.mp4)
 
-The deployed URL is pending.
+[Live app](https://tokenledger-credix.vercel.app)
