@@ -35,3 +35,10 @@ test('keeps old reports readable and excludes retired or undersized Groq options
   assert.ok(long.options.every(option=>option.model.provider!=='Groq'));
   assert.ok(!long.recommended.includes('llama-3.1-8b-instant'));
 });
+
+test('intake request offers only current models with their size tier',async()=>{
+  const {intakeRequest}=await import('../lib/prompt');
+  const catalog=JSON.parse(intakeRequest('x').messages[0].content.split('\nCatalog: ')[1]);
+  assert.ok(!catalog.models.some((model:{id:string})=>model.id==='llama-3.1-8b-instant'));
+  assert.deepEqual(catalog.models.find((model:{id:string})=>model.id==='gemini-4-hydrogen'),{id:'gemini-4-hydrogen',provider:'Google',size:'small'});
+});

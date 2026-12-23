@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { database, takeQuota } from '../../../lib/db';
-import { intakeSchema, workloadSchema, models, tasks, quality } from '../../../lib/engine';
-import { intakePrompt } from '../../../lib/prompt';
+import { intakeSchema, workloadSchema } from '../../../lib/engine';
+import { intakeRequest } from '../../../lib/prompt';
 
 const fail = (error: string, status: number) => Response.json({error},{status});
 const leadSchema = z.object({
@@ -46,9 +46,7 @@ export async function POST(request: Request, context: {params: Promise<{action:s
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY,'Content-Type':'application/json'},
         signal:AbortSignal.timeout(12000),
-        body:JSON.stringify({model:'openai/gpt-oss-20b',max_completion_tokens:3000,response_format:{type:'json_schema',json_schema:{name:'workload_intake',strict:true,schema:z.toJSONSchema(intakeSchema)}},
-          messages:[{role:'system',content:intakePrompt+' '+JSON.stringify({models:models.filter(m=>!m.legacy).map(m=>m.id),tasks,quality})},
-            {role:'user',content:parsed.data.description}]})
+        body:JSON.stringify(intakeRequest(parsed.data.description))
       });
       if (!response.ok) return fail('AI intake is unavailable. Use the manual form below.',502);
       const data = await response.json();
