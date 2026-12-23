@@ -1,0 +1,35 @@
+# Dev log
+
+Technical notes in the order the work happened. Times are IST. BUILD_LOG.md has the daily summary.
+
+## 2026-12-21
+
+- 20:47 Read the brief and generated the first version with Codex: Next.js App Router, TypeScript, zod schemas, a deterministic cost engine in `lib/engine.ts`, one API route for intake, reports and leads, Postgres storage and an OG image route.
+- 20:55 Added eight `node:test` tests for the cost engine and intake schema. Lint, type-check, production build and tests passed locally.
+- 20:57 Browser check of the local build: manual calculation, draft persistence after reload, and the manual-form fallback when no intake key is configured.
+- Intake was written against OpenAI. No keys, database or deployment yet.
+
+## 2026-12-22
+
+- No work on the project.
+
+## 2026-12-23
+
+- 12:47 Switched the intake provider from OpenAI to Groq (`openai/gpt-oss-20b`, strict `json_schema` output). Reason: a free Groq key was the fastest way to get a working intake.
+- 12:50 Connected Neon Postgres and Resend through `.env.local`. Verified live intake end to end locally: quota reservation in Neon, then a schema-valid extraction from Groq.
+- 12:53 Resend domain lookup returned 401. Without a verified sending domain, Resend only delivers to the account owner's address, so report emails to other users do not work yet.
+- 12:57 First commit and push (`feat: build TokenLedger cost optimizer`). GitHub Actions CI (lint, type-check, tests) green.
+- 12:59 Deployed to Vercel with the CLI. GitHub auto-deploy is not connected, so each deploy is a manual `vercel --prod`.
+- 13:01 Smoke test on production: intake, report storage, public report without contact fields, OG image. Mobile Lighthouse: Performance 96, Accessibility 100, Best Practices 96.
+- 13:02 Groq's live model list no longer had the Llama IDs in the catalog. Added current Groq models (Qwen 3.8 27B, GPT-OSS 120B and 20B), marked the old IDs `legacy` so saved reports still render, excluded legacy models from recommendations and from the intake catalog, and filtered recommendations by context window. Added test 9.
+- 13:05 Sent a test report email to my own address through Resend's test sender. It arrived.
+- Afternoon: ran four descriptions through the live intake to check the prompt. It passed 6 of 14 checks (details in PROMPTS.md). Rewrote the prompt as numbered rules and sent the model catalog with provider and size tier. The intake request is now built in one function, `intakeRequest()` in `lib/prompt.ts`, used by both the route and a new eval script, `npm run eval:intake`. Result: 12 of 14 checks passed on two consecutive runs.
+- The eval hit HTTP 429 from Groq's free tier on back-to-back calls. The script now waits 15 s between cases and reports provider errors separately from schema failures. In the app, the same 429 falls back to the manual form.
+- Added test 10: the intake catalog excludes legacy models and carries the size tier.
+
+## Open items
+
+- Three real customer conversations (CUSTOMER_CONVERSATIONS.md).
+- Resend sending domain, so report emails reach any address.
+- Connect Vercel to GitHub so pushes to `main` deploy automatically.
+- Intake still marks every field as inferred, and maps "flash" to a mid-tier model (see PROMPTS.md).
