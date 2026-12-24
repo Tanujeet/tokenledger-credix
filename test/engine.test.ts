@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {calculate,intakeSchema,type Line} from '../lib/engine';
+import {finalizeIntake} from '../lib/intake';
 
 const line:Line={model:'gpt-5.4',requests:1000000,input:2000,output:500,task:'Chat',quality:'Must stay frontier',prefix:0,batch:0};
 const row=(changes:Partial<Line>={})=>calculate([{...line,...changes}]).rows[0];
@@ -41,4 +42,51 @@ test('intake request offers only current models with their size tier',async()=>{
   const catalog=JSON.parse(intakeRequest('x').messages[0].content.split('\nCatalog: ')[1]);
   assert.ok(!catalog.models.some((model:{id:string})=>model.id==='llama-3.1-8b-instant'));
   assert.deepEqual(catalog.models.find((model:{id:string})=>model.id==='gemini-4-hydrogen'),{id:'gemini-4-hydrogen',provider:'Google',size:'small'});
+});
+
+const small:Line={...line,task:'Classification / extraction',quality:'Good enough is fine'};
+
+test('marks only the intake fields the description does not state',()=>{
+  const intake=(text:string,...lines:Line[])=>finalizeIntake(text,lines).lines.map(item=>item.inferred);
+  assert.deepEqual(
+    intake('gpt-5.4 for chat, 1.5 million requests a month, 2,000 tokens in and 500 out, 40% shared prefix, 20% nightly batch',{...line,requests:1500000,prefix:40,batch:20}),
+    [['quality']]
+  );
+  const [bot]=intake('support bot, about 40k chats a month, long system prompt',{...line,requests:40000,prefix:50});
+  assert.ok(!bot.includes('requests'));
+  assert.ok(bot.includes('prefix')&&bot.includes('input')&&bot.includes('model'));
+});
+test('does not credit a number to the wrong field or workload',()=>{
+  const inferred=(text:string,...lines:Line[])=>finalizeIntake(text,lines).lines.map(item=>item.inferred);
+  // 2,000 is a token count here, so requests stay marked.
+  assert.ok(inferred('prompts are 2,000 tokens',{...line,requests:2000})[0].includes('requests'));
+  // The answer length is output, not input.
+  const [reply]=inferred('answers are 500 tokens',{...line,input:500,output:500});
+  assert.ok(reply.includes('input')&&!reply.includes('output'));
+  // Converted from a daily volume.
+  assert.ok(inferred('100k requests per day',{...line,requests:3000000})[0].includes('requests'));
+  // One mention, two workloads with the same volume.
+  assert.ok(inferred('a bot with 40k chats and a tagger',{...line,requests:40000},{...small,requests:40000}).every(item=>item.includes('requests')));
+});
+test('corrects a model size only when the wording is unambiguous',()=>{
+  const chosen=(text:string,...ids:string[])=>finalizeIntake(text,ids.map(model=>({...small,model}))).lines.map(item=>item.model);
+  assert.deepEqual(chosen('2 million emails to Gemini Flash','gemini-4-neon'),['gemini-4-hydrogen']);
+  assert.deepEqual(chosen('gemini 4 flash','gemini-4-hydrogen'),['gemini-4-hydrogen']);
+  assert.deepEqual(chosen('opus for review, haiku for tags','claude-sonnet-4-6'),['claude-sonnet-4-6']);
+  assert.deepEqual(chosen('claude for review, haiku for tags','claude-opus-4-6','claude-haiku-4-5'),['claude-opus-4-6','claude-haiku-4-5']);
+  assert.deepEqual(chosen('Claude reviews every PR','gpt-5.4'),['claude-opus-4-6']);
+  assert.deepEqual(chosen('move from Claude to Mistral','gpt-5.4'),['gpt-5.4']);
+  assert.deepEqual(chosen('gemini-4-neon, we left gemini flash','gemini-4-neon'),['gemini-4-neon']);
+});
+test('maps model IDs the LLM made up onto the catalog',()=>{
+  const chosen=(text:string,model:string)=>{
+    const result=finalizeIntake(text,[{...small,model}]);
+    assert.ok(intakeSchema.safeParse(result).success);
+    return result.lines[0].model;
+  };
+  assert.equal(chosen('2 million emails to gemini flash','gemini-4-flash'),'gemini-4-hydrogen');
+  assert.equal(chosen('a bot','claude-haiku-9'),'claude-haiku-4-5');
+  assert.equal(chosen('a bot','something-else'),'gpt-6.3-astra');
+  // DeepSeek has no small tier, so the closest current model is used.
+  assert.equal(chosen('deepseek for tagging','gpt-5.4-nano'),'deepseek-flash');
 });

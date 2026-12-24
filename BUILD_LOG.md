@@ -22,3 +22,10 @@ One entry per day of the six-day window (21–27 December 2026). Hours are my ow
 **Learned:** Provider model lists change within days, so the catalog needs a legacy flag instead of deletions. Groq's free tier rate-limits back-to-back calls with a 429. The small model ignores the instruction to mark only estimated fields as inferred.
 **Stuck on:** Resend only delivers to my own address until a domain is verified. No customer conversations yet.
 **Tomorrow:** Reach out to developers who pay for LLM APIs for three conversations. Make "inferred" deterministic instead of trusting the model.
+
+## Day 4 — 2026-12-24
+**Hours worked:** to be filled in at the end of the day
+**Shipped today:** Intake now marks only the fields the user did not state, instead of all eight, and corrects a wrong provider or model size in code. Built with Claude Code. The intake eval went from 12 to 14 of 14 checks on three runs. Four new tests.
+**Learned:** Groq's strict JSON schema does not stop the model from making up a model ID. With an enum the call fails with HTTP 400, so mapping unknown IDs in code works better.
+**Stuck on:** Still no customer conversations. The eval has only four descriptions, so 14 of 14 says little about new ones.
+**Tomorrow:** Talk to developers who pay for LLM APIs. Add descriptions to the eval that the fixes were not written against.

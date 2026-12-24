@@ -1,9 +1,10 @@
-// Live evaluation of the intake prompt against Groq.
+// Live evaluation of the intake (Groq extraction plus finalizeIntake) with the production code path.
 // Run: npm run eval:intake (reads GROQ_API_KEY from .env.local). Makes one call per case.
-import { intakeSchema, models } from '../lib/engine';
+import { models } from '../lib/engine';
+import { extractionSchema, finalizeIntake } from '../lib/intake';
 import { intakeRequest } from '../lib/prompt';
 
-type Lines = ReturnType<typeof intakeSchema.parse>['lines'];
+type Lines = ReturnType<typeof finalizeIntake>['lines'];
 type Check = [label: string, ok: (lines: Lines) => boolean];
 
 const provider = (id: string) => models.find(model => model.id === id)?.provider;
@@ -62,17 +63,20 @@ for (const [index, { description, checks }] of cases.entries()) {
     continue;
   }
   const data = await response.json();
-  const parsed = intakeSchema.safeParse(JSON.parse(data.choices?.[0]?.message?.content ?? 'null'));
+  const parsed = extractionSchema.safeParse(JSON.parse(data.choices?.[0]?.message?.content ?? 'null'));
   console.log(`\n${description}\n  ${Date.now() - started} ms, HTTP ${response.status}`);
   if (!parsed.success) {
     console.log('  schema validation failed: manual form fallback');
     total += checks.length;
     continue;
   }
-  console.log('  ' + JSON.stringify(parsed.data.lines));
+  const { lines } = finalizeIntake(description, parsed.data.lines);
+  console.log('  ' + JSON.stringify(lines));
+  const extractedModels = parsed.data.lines.map(line => line.model).join(', ');
+  if (extractedModels !== lines.map(line => line.model).join(', ')) console.log(`  model corrected in code from ${extractedModels}`);
   for (const [label, ok] of checks) {
     total++;
-    const result = ok(parsed.data.lines);
+    const result = ok(lines);
     if (result) passed++;
     console.log(`  ${result ? 'PASS' : 'FAIL'} ${label}`);
   }

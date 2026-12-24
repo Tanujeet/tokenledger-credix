@@ -12,8 +12,12 @@ Run `npm test`. All tests are in `test/engine.test.ts` and run in CI on every pu
 8. Invalid intake rejects unknown models and impossible percentages.
 9. Legacy Groq workloads remain readable, and recommendations respect context limits.
 10. The intake request offers only current models, each with its size tier.
+11. Intake marks only the fields the description does not state.
+12. A number is not credited to the wrong field or to two workloads.
+13. A model's provider or size is corrected only when the wording is unambiguous.
+14. Model IDs the LLM made up are mapped onto the catalog.
 
-Tests 1–6 and 9 cover the cost engine. Tests 7, 8 and 10 cover LLM output validation and the intake request.
+Tests 1–6 and 9 cover the cost engine. Tests 7, 8 and 10–14 cover LLM output validation, the intake request and its post-processing.
 
 ## Live intake eval (not in CI)
 

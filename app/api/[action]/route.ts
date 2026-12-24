@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { database, takeQuota } from '../../../lib/db';
-import { intakeSchema, workloadSchema } from '../../../lib/engine';
+import { workloadSchema } from '../../../lib/engine';
+import { extractionSchema, finalizeIntake } from '../../../lib/intake';
 import { intakeRequest } from '../../../lib/prompt';
 
 const fail = (error: string, status: number) => Response.json({error},{status});
@@ -50,8 +51,8 @@ export async function POST(request: Request, context: {params: Promise<{action:s
       });
       if (!response.ok) return fail('AI intake is unavailable. Use the manual form below.',502);
       const data = await response.json();
-      const extracted = intakeSchema.parse(JSON.parse(data.choices[0].message.content));
-      return Response.json(extracted);
+      const extracted = extractionSchema.parse(JSON.parse(data.choices[0].message.content));
+      return Response.json(finalizeIntake(parsed.data.description,extracted.lines));
     }
     if (action === 'report') {
       const lines = workloadSchema.safeParse(body);

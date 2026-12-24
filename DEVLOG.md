@@ -27,9 +27,16 @@ Technical notes in the order the work happened. Times are IST. BUILD_LOG.md has 
 - The eval hit HTTP 429 from Groq's free tier on back-to-back calls. The script now waits 15 s between cases and reports provider errors separately from schema failures. In the app, the same 429 falls back to the manual form.
 - Added test 10: the intake catalog excludes legacy models and carries the size tier.
 
+## 2026-12-24
+
+- Moved two intake decisions from the prompt into code (`finalizeIntake()` in the new `lib/intake.ts`), written with Claude Code: which fields to mark as inferred, and correcting a model whose provider or size contradicts the description.
+- First eval after removing `inferred` from the prompt: 10 of 14. Two causes: the LLM made up `gemini-4-flash`, which failed validation, and it moved a "Claude" workload to OpenAI.
+- Tried a model enum in the JSON schema. Groq returned HTTP 400 instead of picking a listed ID, so I reverted it and mapped unknown IDs in code.
+- Final version: 14 of 14 on three runs. Added tests 11–14.
+
 ## Open items
 
 - Three real customer conversations (CUSTOMER_CONVERSATIONS.md).
 - Resend sending domain, so report emails reach any address.
 - Connect Vercel to GitHub so pushes to `main` deploy automatically.
-- Intake still marks every field as inferred, and maps "flash" to a mid-tier model (see PROMPTS.md).
+- The intake eval has only four descriptions. Add new ones that the fixes were not written against.

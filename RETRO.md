@@ -16,7 +16,7 @@ The first version used OpenAI for the plain-English intake, because the brief's 
 
 What changed my mind was practical, not a benchmark. I needed a working key that day, and a free Groq key was the quickest to get. After switching, the reasons to keep it were better than the reason I started with. The task is a small extraction into a strict schema, so a 20B model is enough. Groq supports strict `json_schema` output, so malformed JSON is rare. Calls took about 1–3.5 seconds in my tests. The list price is low: $0.17/M input and $0.36/M output, which puts the hard cap of 190 calls/day at about $0.73/day, under the $5/day limit.
 
-The trade-off showed up later. The small model follows some rules poorly. It marks every field as "inferred" no matter what the prompt says, and Groq's free tier returns HTTP 429 when calls arrive back to back. Neither breaks the product, because a 429 falls back to the manual form and the user reviews every field. But it means part of the intake logic should move out of the prompt and into code. If accuracy becomes the bottleneck, the switch is one constant (`intakeModel`) plus the spend-cap numbers, because the request is built in a single function.
+The trade-off showed up later. The small model follows some rules poorly. It marked every field as "inferred" no matter what the prompt said, so code now decides that, and Groq's free tier returns HTTP 429 when calls arrive back to back. Neither breaks the product, because a 429 falls back to the manual form and the user reviews every field. But it means part of the intake logic should move out of the prompt and into code. If accuracy becomes the bottleneck, the switch is one constant (`intakeModel`) plus the spend-cap numbers, because the request is built in a single function.
 
 ## 3. How the intake prompt evolved
 
@@ -36,7 +36,7 @@ The fix:
 - Sent each catalog model with its provider and size tier, so "GPT-4-class" or "flash" can be matched by size and not by guessing from IDs.
 - Added `npm run eval:intake`, which runs four descriptions through the exact production request and checks 14 properties.
 
-The score went from 6/14 to 12/14 on two runs. Two failures remain. The model still marks every field as inferred, and it still maps "flash" to the mid tier. I think both belong in code, not in more prompt text.
+The score went from 6/14 to 12/14 on two runs. Two failures remain. The model still marks every field as inferred, and it still maps "flash" to the mid tier. I thought both belonged in code, not in more prompt text. On 24 December I moved them there (`lib/intake.ts`), and the same four descriptions now pass 14/14.
 
 ## 4. How I used AI coding tools
 

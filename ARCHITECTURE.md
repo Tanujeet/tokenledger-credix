@@ -6,7 +6,8 @@ flowchart LR
   Intake --> Quota[(Postgres quotas)]
   Intake --> Groq
   Groq --> Schema[Zod validation]
-  Schema --> Browser
+  Schema --> Finalize[Model correction and inferred fields]
+  Finalize --> Browser
   Manual[Manual entry] --> Browser
   Browser --> Engine[Deterministic cost engine]
   Browser --> Share[Report and email endpoints]
