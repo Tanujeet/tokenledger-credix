@@ -31,8 +31,14 @@ function quantities(text: string): Quantity[] {
   });
 }
 
+// Things that take several LLM calls each, such as "booking" in "15 tool calls per booking". Their count is not the request count.
+const multiCallUnits = (text: string) =>
+  [...text.matchAll(/\b(?:calls|requests|steps|turns|messages|prompts)\s+(?:per|an?|each|for (?:each|every))\s+([a-z]+)/g)]
+    .map(match => match[1])
+    .filter(unit => !/^(?:second|minute|hour|day|week|month|year)$/.test(unit));
+
 // Which field a number describes, or undefined when the text does not make it clear.
-function fieldOf({ percent, before, after }: Quantity): Field | undefined {
+function fieldOf({ percent, before, after }: Quantity, units: string[]): Field | undefined {
   const near = before.slice(-40) + ' ' + after.slice(0, 40);
   if (percent) {
     if (/batch|overnight|nightly|offline/.test(near)) return 'batch';
@@ -41,6 +47,7 @@ function fieldOf({ percent, before, after }: Quantity): Field | undefined {
   const direction = /^\s*(?:tokens?\s*)?(in|out)(?:put)?\b/.exec(after)?.[1];
   if (direction) return direction === 'out' ? 'output' : 'input';
   if (/^\s*(?:[a-z]+\s+)?tokens?\b/.test(after)) return /output|answer|repl(?:y|ies)|response|completion/.test(near) ? 'output' : 'input';
+  if (units.some(unit => new RegExp(`^\\s*${unit}s?\\b`).test(after))) return undefined;
   // Daily and weekly volumes are converted with an assumed month length, so they stay marked for review.
   return /\b(?:day|daily|week|weekly|hour|hourly)\b/.test(near) ? undefined : 'requests';
 }
@@ -98,7 +105,8 @@ function correctModel(text: string, lines: Line[], line: Line) {
 
 export function finalizeIntake(description: string, extracted: Line[]) {
   const text = description.toLowerCase();
-  const found = quantities(text).map(quantity => ({ value: quantity.value, field: fieldOf(quantity) }));
+  const units = multiCallUnits(text);
+  const found = quantities(text).map(quantity => ({ value: quantity.value, field: fieldOf(quantity, units) }));
   const lines = extracted.map(line => ({ ...line, model: correctModel(text, extracted, line) }));
 
   const stated = (line: Line, field: Field) => {

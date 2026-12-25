@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { database, takeQuota } from '../../../lib/db';
 import { workloadSchema } from '../../../lib/engine';
 import { extractionSchema, finalizeIntake } from '../../../lib/intake';
-import { intakeRequest } from '../../../lib/prompt';
+import { callIntake } from '../../../lib/prompt';
 
 const fail = (error: string, status: number) => Response.json({error},{status});
 const leadSchema = z.object({
@@ -44,11 +44,7 @@ export async function POST(request: Request, context: {params: Promise<{action:s
       if (!(await takeQuota('intake:'+ip,5,3600000)) || !(await takeQuota('intake:global',190,86400000))) {
         return fail('AI intake limit reached. Use the manual form below.',429);
       }
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions',{
-        method:'POST',headers:{Authorization:'Bearer '+process.env.GROQ_API_KEY,'Content-Type':'application/json'},
-        signal:AbortSignal.timeout(12000),
-        body:JSON.stringify(intakeRequest(parsed.data.description))
-      });
+      const response = await callIntake(parsed.data.description,12000);
       if (!response.ok) return fail('AI intake is unavailable. Use the manual form below.',502);
       const data = await response.json();
       const extracted = extractionSchema.parse(JSON.parse(data.choices[0].message.content));

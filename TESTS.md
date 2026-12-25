@@ -13,12 +13,13 @@ Run `npm test`. All tests are in `test/engine.test.ts` and run in CI on every pu
 9. Legacy Groq workloads remain readable, and recommendations respect context limits.
 10. The intake request offers only current models, each with its size tier.
 11. Intake marks only the fields the description does not state.
-12. A number is not credited to the wrong field or to two workloads.
+12. A number is not credited to the wrong field or to two workloads, and a count of multi-call tasks is not taken as the request count.
 13. A model's provider or size is corrected only when the wording is unambiguous.
 14. Model IDs the LLM made up are mapped onto the catalog.
+15. Intake retries once when the reply does not fit the schema, and not on other errors.
 
-Tests 1–6 and 9 cover the cost engine. Tests 7, 8 and 10–14 cover LLM output validation, the intake request and its post-processing.
+Tests 1–6 and 9 cover the cost engine. Tests 7, 8 and 10–15 cover LLM output validation, the intake request, its retry and its post-processing.
 
 ## Live intake eval (not in CI)
 
-`npm run eval:intake` calls Groq with the production request for four descriptions and prints 14 pass/fail checks. It needs `GROQ_API_KEY` in `.env.local` and makes four API calls. It is kept out of CI because it depends on a paid, rate-limited provider and its output is not deterministic. Results are in PROMPTS.md.
+`npm run eval:intake` calls Groq with the production request for 11 descriptions and prints 47 pass/fail checks. Add `-- original` or `-- new` to run one set. It needs `GROQ_API_KEY` in `.env.local` and makes 11 API calls, plus any retries. It is kept out of CI because it depends on a paid, rate-limited provider and its output is not deterministic. Results are in PROMPTS.md.

@@ -63,6 +63,12 @@ test('does not credit a number to the wrong field or workload',()=>{
   // The answer length is output, not input.
   const [reply]=inferred('answers are 500 tokens',{...line,input:500,output:500});
   assert.ok(reply.includes('input')&&!reply.includes('output'));
+  // A booking takes 15 calls, so the number of bookings is not the number of requests. The other workload keeps its number.
+  assert.deepEqual(
+    inferred('15 tool calls per booking and 2,000 bookings a month, plus 300k messages a month to sort',{...line,requests:2000},{...line,requests:300000}).map(item=>item.includes('requests')),
+    [true,false]
+  );
+  assert.ok(!inferred('300k calls per month',{...line,requests:300000})[0].includes('requests'));
   // Converted from a daily volume.
   assert.ok(inferred('100k requests per day',{...line,requests:3000000})[0].includes('requests'));
   // One mention, two workloads with the same volume.
@@ -89,4 +95,19 @@ test('maps model IDs the LLM made up onto the catalog',()=>{
   assert.equal(chosen('a bot','something-else'),'gpt-6.3-astra');
   // DeepSeek has no small tier, so the closest current model is used.
   assert.equal(chosen('deepseek for tagging','gpt-5.4-nano'),'deepseek-flash');
+});
+test('retries intake once when the reply does not fit the schema, and not on other errors',async context=>{
+  const {callIntake}=await import('../lib/prompt');
+  const misfit=()=>Response.json({error:{code:'json_validate_failed'}},{status:400});
+  const run=async(...replies:Response[])=>{
+    const mock=context.mock.method(globalThis,'fetch',async()=>replies.shift()!);
+    const {status}=await callIntake('a support bot',1000);
+    const calls=mock.mock.callCount();
+    mock.mock.restore();
+    return [status,calls];
+  };
+  assert.deepEqual(await run(misfit(),Response.json({})),[200,2]);
+  assert.deepEqual(await run(misfit(),misfit(),Response.json({})),[400,2]);
+  assert.deepEqual(await run(Response.json({error:{code:'other'}},{status:400})),[400,1]);
+  assert.deepEqual(await run(Response.json({},{status:429})),[429,1]);
 });

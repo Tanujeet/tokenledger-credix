@@ -34,9 +34,16 @@ Technical notes in the order the work happened. Times are IST. BUILD_LOG.md has 
 - Tried a model enum in the JSON schema. Groq returned HTTP 400 instead of picking a listed ID, so I reverted it and mapped unknown IDs in code.
 - Final version: 14 of 14 on three runs. Added tests 11–14.
 
+## 2026-12-25
+
+- Written with Claude Code. Added six eval descriptions, with expected values fixed before the first run: 28 of 29 checks passed.
+- The failure was a pricing bug. "15 tool calls per booking and 2,000 bookings a month" came back as 2,000 requests, 15 times too low, and was not marked for review. Added a prompt rule to count every call, and `lib/intake.ts` no longer treats the number of such tasks as a stated request count. A seventh new description checks the same fix on different wording.
+- Two of the 11 descriptions got HTTP 400 from Groq in one run and none in the next. Eight direct calls with the injection description gave 400 twice (`json_validate_failed`): the model wrote a refusal instead of JSON. `callIntake()` now retries that error once within the same 12-second limit. Rate limits and other errors are not retried.
+- Final run: 46 of 47. The remaining failure is an ambiguous sentence about shared tokens (PROMPTS.md). Added test 15 and extended test 12.
+
 ## Open items
 
 - Three real customer conversations (CUSTOMER_CONVERSATIONS.md).
 - Resend sending domain, so report emails reach any address.
 - Connect Vercel to GitHub so pushes to `main` deploy automatically.
-- The intake eval has only four descriptions. Add new ones that the fixes were not written against.
+- The intake eval descriptions are all written by us. Replace some with real ones from customer conversations.
