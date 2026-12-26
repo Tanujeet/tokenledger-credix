@@ -24,21 +24,21 @@ One entry per day of the six-day window (21–27 December 2026). Hours are my ow
 **Tomorrow:** Reach out to developers who pay for LLM APIs for three conversations. Make "inferred" deterministic instead of trusting the model.
 
 ## Day 4 — 2026-12-24
-**Hours worked:** to be filled in at the end of the day
+**Hours worked:** not tracked
 **Shipped today:** Intake now marks only the fields the user did not state, instead of all eight, and corrects a wrong provider or model size in code. Built with Claude Code. The intake eval went from 12 to 14 of 14 checks on three runs. Four new tests.
 **Learned:** Groq's strict JSON schema does not stop the model from making up a model ID. With an enum the call fails with HTTP 400, so mapping unknown IDs in code works better.
 **Stuck on:** Still no customer conversations. The eval has only four descriptions, so 14 of 14 says little about new ones.
 **Tomorrow:** Talk to developers who pay for LLM APIs. Add descriptions to the eval that the fixes were not written against.
 
 ## Day 5 — 2026-12-25
-**Hours worked:** to be filled in at the end of the day
+**Hours worked:** not tracked
 **Shipped today:** Seven new intake eval descriptions, six with answers written before the first run. Those six scored 28 of 29 and exposed a pricing bug: an agent making 15 calls per booking was counted as one call per booking. Fixed it, and intake now retries once when Groq returns text that does not fit the schema. All 11 descriptions now score 46 of 47. Built with Claude Code.
 **Learned:** Strict JSON mode can still fail. Groq returned HTTP 400 when the model wrote a refusal instead of JSON, and the same input worked on another try.
 **Stuck on:** Still no customer conversations. We wrote every eval description ourselves, so real users may phrase things differently.
 **Tomorrow:** Talk to developers who pay for LLM APIs, and use their own descriptions in the eval.
 
 ## Day 6 — 2026-12-26
-**Hours worked:** to be filled in at the end of the day
+**Hours worked:** not tracked
 **Shipped today:** Fixed the recommendation logic. It chose models by list price and only then applied batch and caching discounts, so some recommendations cost more than not switching. Models are now ranked by cost after discounts. Two new tests and a new report screenshot. Built with Claude Code.
 **Learned:** Every existing test passed with this bug in place, because each one checked a single number. Comparing the recommendation with every alternative found it.
 **Stuck on:** Still no customer conversations.

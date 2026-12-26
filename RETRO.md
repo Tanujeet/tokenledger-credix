@@ -42,7 +42,7 @@ Those fixes were written against those four descriptions, so on 25 December I ad
 
 ## 4. How I used AI coding tools
 
-Codex (OpenAI) generated most of the first version on 21 December from the brief: the engine, route, UI, tests and first drafts of the docs. On 23 December it also switched the provider, deployed, and made the Groq catalog fix. Later on 23 December I used Claude Code to run the live intake checks, rewrite the prompt, write the eval script and test 10, and fill in this documentation from the git history and the eval output.
+Codex (OpenAI) generated most of the first version on 21 December from the brief: the engine, route, UI, tests and first drafts of the docs. On 23 December it also switched the provider, deployed, and made the Groq catalog fix. Later on 23 December I used Claude Code to run the live intake checks, rewrite the prompt, write the eval script and test 10, and fill in this documentation from the git history and the eval output. From 24 to 26 December the intake and engine fixes were also built with Claude Code.
 
 What I did not trust them with:
 
@@ -56,7 +56,7 @@ Times the tools were wrong and it was caught:
 - The first intake prompt passed its schema tests but scored 6/14 on real descriptions. Schema-valid is not the same as correct.
 - The generated `PROMPTS.md` had a broken code fence around the output schema, which showed up as raw text on GitHub. It was found on review.
 
-The honest summary is that this codebase was mostly AI-generated in two short sessions. My contribution was choosing services, testing on production and finding where the output was wrong.
+The honest summary is that this codebase was mostly AI-generated. My contribution was choosing services, testing on production and finding where the output was wrong.
 
 ## 5. Self-rating
 

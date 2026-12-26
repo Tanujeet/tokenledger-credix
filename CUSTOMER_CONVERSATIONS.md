@@ -1,8 +1,8 @@
 # Customer conversations
 
-Status on 2026-12-23: none completed yet. I will not write up a conversation that did not happen. Each conversation below will be added only after it takes place.
+Status on 2026-12-26: none completed. I will not write up a conversation that did not happen. Each conversation below will be added only after it takes place.
 
-Plan for 24–26 December:
+Plan written on 23 December for 24–26 December (no conversation was completed in that time):
 
 - Who: developers or founders who pay for an LLM API themselves, such as engineers at early-stage Indian startups shipping LLM features, and people posting about LLM API bills.
 - How: 10–15 minute calls or chats over LinkedIn and email.
