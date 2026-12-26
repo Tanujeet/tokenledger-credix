@@ -16,7 +16,7 @@ export function Result({report}:{report:ReturnType<typeof calculate>}) {
         const amount=report.rows.reduce((sum,row)=>sum+row.levers[key as keyof typeof labels],0);
         return <div className="chart-row" key={key}><span>{label}</span><div className="track"><div style={{width:(report.savings?amount/report.savings*100:0)+'%'}}/></div><strong>{money(amount)}</strong></div>;
       })}
-      <p>We choose a model switch or routing first, apply batch pricing to eligible traffic, then estimate caching on the remaining online traffic with a 90% hit rate. Estimates exclude long-context surcharges and explicit cache storage fees.</p>
+      <p>We compare models after batch and caching discounts. Batch pricing and caching show what your current model can save; a switch or routing shows only what it adds on top. Caching covers online traffic and assumes a 90% hit rate. Estimates exclude long-context surcharges and explicit cache storage fees.</p>
       <p>Meterline committed capacity could save a further <strong>{money(report.commitment)}/month</strong> at an assumed flat 20% discount on optimized spend.</p>
       {report.savings>1000&&<p className="highlight"><strong>Save more with Meterline.</strong> {bookingUrl ? <a href={bookingUrl}>Book a capacity planning call</a> : 'Leave your work email below to request a capacity planning call.'}</p>}
     </div>
@@ -25,7 +25,7 @@ export function Result({report}:{report:ReturnType<typeof calculate>}) {
       <p>{row.line.model} · {row.line.requests.toLocaleString('en-US')} requests/month · {row.line.input} input / {row.line.output} output tokens</p>
       <p><strong>{money(row.baseline)}</strong> → <strong>{row.recommended} · {money(row.optimized)}</strong> · Save {money(row.baseline-row.optimized)}/month</p>
       <p>{row.reason}</p>
-      <div className="table"><table><caption>Lowest list-cost eligible models</caption><thead><tr><th>Model</th><th>Monthly</th><th>Tier</th><th>Trade-off</th></tr></thead><tbody>
+      <div className="table"><table><caption>Lowest cost after discounts</caption><thead><tr><th>Model</th><th>Monthly</th><th>Tier</th><th>Trade-off</th></tr></thead><tbody>
         {row.options.map(option=><tr key={option.model.id}><td>{option.model.id}</td><td>{money(option.cost)}</td><td>{['','Small','Mid-tier','Frontier'][option.tier]}</td><td>{['','Benchmark on easy requests','Validate quality on complex cases','Benchmark cost and latency'][option.tier]}</td></tr>)}
       </tbody></table></div>
     </article>)}

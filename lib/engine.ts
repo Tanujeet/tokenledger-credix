@@ -48,39 +48,43 @@ export const tier = (m: Model, task: Line['task']) => {
 };
 const listCost = (l: Line, m: Model) => (l.input*m.input + l.output*m.output)*l.requests/1e6;
 
+// The monthly cost of a whole workload on one model, and what each of that model's own discounts takes off the list price.
+function price(line: Line, model: Model) {
+  const list = listCost(line,model);
+  const batchShare = model.batch ? line.batch/100 : 0;
+  const batch = list*batchShare*(1-(model.batch ?? 1));
+  const prefix = Math.floor(line.input*line.prefix/100);
+  let caching = 0;
+  if (model.read !== undefined && prefix >= (model.floor ?? 1)) {
+    // Estimate one write and nine reads per ten eligible online requests.
+    const cached = (model.write ?? model.input)*.1 + model.read*.9;
+    caching = Math.max(0,model.input-cached)*prefix*line.requests*(1-batchShare)/1e6;
+  }
+  return {batch, caching, net:Math.max(0,list-batch-caching)};
+}
+
 export function calculate(lines: Line[]) {
   const rows = lines.map(line => {
     const current = models.find(model => model.id === line.model)!;
-    const required = quality.indexOf(line.quality)+1;
-    const available = models.filter(m => !m.legacy && (!m.context || line.input + line.output <= m.context));
-    const options = available.filter(m => tier(m, line.task) >= required)
-      .map(m => ({model:m, tier:tier(m,line.task), cost:listCost(line,m)}))
-      .sort((a,b) => a.cost-b.cost).slice(0,3);
     const baseline = listCost(line,current);
-    const replacement = options[0]?.cost < baseline ? options[0].model : current;
-    const small = available.filter(m => tier(m,line.task) === 1)
-      .sort((a,b) => listCost(line,a)-listCost(line,b))[0];
-    const canRoute = !current.legacy && required === 2 && ['Chat', 'Classification / extraction', 'RAG / Q&A'].includes(line.task) && small && listCost(line,small) < baseline;
-    const afterRouting = canRoute ? baseline*.8 + listCost(line,small)*.2 : baseline;
-    const afterSwap = listCost(line,replacement);
-    const route = afterRouting < afterSwap;
-    const legs = route ? [{model:current, share:.8},{model:small,share:.2}] : [{model:replacement,share:1}];
-    const levers = { downgrade:route ? 0 : baseline-afterSwap, routing:route ? baseline-afterRouting : 0, batch:0, caching:0 };
-    for (const {model,share} of legs) {
-      const cost = listCost(line,model)*share;
-      const batchShare = model.batch ? line.batch/100 : 0;
-      levers.batch += cost*batchShare*(1-(model.batch ?? 1));
-      const prefix = Math.floor(line.input*line.prefix/100);
-      if (model.read !== undefined && prefix >= (model.floor ?? 1)) {
-        // Estimate one write and nine reads per ten eligible online requests.
-        const price = (model.write ?? model.input)*.1 + model.read*.9;
-        levers.caching += Math.max(0,model.input-price)*prefix*line.requests*share*(1-batchShare)/1e6;
-      }
-    }
-    const optimized = Math.max(0,baseline-Object.values(levers).reduce((a,b) => a+b,0));
-    return {line, baseline, optimized, levers, options, recommended:route ? current.id+' + '+small.id : replacement.id,
+    const stay = price(line,current);
+    const required = quality.indexOf(line.quality)+1;
+    // Models are compared after discounts. The lowest list price can cost more than staying put with caching or batch.
+    const available = models.filter(m => !m.legacy && (!m.context || line.input + line.output <= m.context))
+      .map(m => ({model:m, tier:tier(m,line.task), cost:price(line,m).net}))
+      .sort((a,b) => a.cost-b.cost);
+    const options = available.filter(option => option.tier >= required).slice(0,3);
+    const replacement = options[0]?.cost < stay.net ? options[0] : {model:current, cost:stay.net};
+    const small = available.find(option => option.tier === 1);
+    const canRoute = !current.legacy && required === 2 && ['Chat', 'Classification / extraction', 'RAG / Q&A'].includes(line.task) && small && small.cost < stay.net;
+    const routed = canRoute ? stay.net*.8 + small.cost*.2 : stay.net;
+    const route = routed < replacement.cost;
+    const optimized = route ? routed : replacement.cost;
+    // Batch and caching are credited on the current model first. Switching or routing gets only what it adds on top.
+    const levers = { downgrade:route ? 0 : stay.net-optimized, routing:route ? stay.net-optimized : 0, batch:stay.batch, caching:stay.caching };
+    return {line, baseline, optimized, levers, options, recommended:route ? current.id+' + '+small!.model.id : replacement.model.id,
       reason:route ? 'Route 20% of requests to a smaller model as an easy-traffic scenario.' :
-        replacement !== current ? 'This model has the lowest list cost among the options that meet your task tier.' :
+        replacement.model !== current ? 'This model has the lowest cost, after batch and caching discounts, among the options that meet your task tier.' :
         current.legacy ? 'This saved workload uses a legacy model. Compare the available options before migrating.' : 'The current model is already the lowest-cost eligible option or cheaper than the eligible alternatives.'};
   });
   const current = rows.reduce((sum,r) => sum+r.baseline,0);

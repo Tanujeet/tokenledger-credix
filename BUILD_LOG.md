@@ -36,3 +36,10 @@ One entry per day of the six-day window (21–27 December 2026). Hours are my ow
 **Learned:** Strict JSON mode can still fail. Groq returned HTTP 400 when the model wrote a refusal instead of JSON, and the same input worked on another try.
 **Stuck on:** Still no customer conversations. We wrote every eval description ourselves, so real users may phrase things differently.
 **Tomorrow:** Talk to developers who pay for LLM APIs, and use their own descriptions in the eval.
+
+## Day 6 — 2026-12-26
+**Hours worked:** to be filled in at the end of the day
+**Shipped today:** Fixed the recommendation logic. It chose models by list price and only then applied batch and caching discounts, so some recommendations cost more than not switching. Models are now ranked by cost after discounts. Two new tests and a new report screenshot. Built with Claude Code.
+**Learned:** Every existing test passed with this bug in place, because each one checked a single number. Comparing the recommendation with every alternative found it.
+**Stuck on:** Still no customer conversations.
+**Tomorrow:** Final checks and submission.

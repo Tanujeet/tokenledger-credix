@@ -41,9 +41,19 @@ Technical notes in the order the work happened. Times are IST. BUILD_LOG.md has 
 - Two of the 11 descriptions got HTTP 400 from Groq in one run and none in the next. Eight direct calls with the injection description gave 400 twice (`json_validate_failed`): the model wrote a refusal instead of JSON. `callIntake()` now retries that error once within the same 12-second limit. Rate limits and other errors are not retried.
 - Final run: 46 of 47. The remaining failure is an ambiguous sentence about shared tokens (PROMPTS.md). Added test 15 and extended test 12.
 
+## 2026-12-26
+
+- Written with Claude Code. While reviewing the engine we found that it picked a model by list price and applied batch and caching discounts afterwards. The pick could cost more than not switching.
+- Measured it on 14,904 synthetic workloads (every catalog model, task and quality level, with mixed token, prefix and batch values). In 383, the recommendation cost more than staying on the current model with its own discounts, by up to 2.2 times. In 3,029, another eligible model was cheaper. Example: 100,000 summaries with a 90% shared prefix on `deepseek-flash` cost $9.09 a month with caching, but the app recommended `openai/gpt-oss-120b` at $20.05.
+- `calculate()` now ranks models by cost after discounts. The same sweep gives 0 in both counts.
+- The savings bars changed meaning. Batch and caching now show what the current model can save, and a switch or routing shows only what it adds on top. The total still adds up. Reports saved earlier are recalculated when opened, so their numbers can change.
+- Added tests 16 and 17. Test 17 fails on the old engine.
+- Replaced the report screenshot. The old one recommended a Groq model that no longer exists.
+
 ## Open items
 
 - Three real customer conversations (CUSTOMER_CONVERSATIONS.md).
+- `docs/demo.mp4` was recorded on 21 December, before the model catalog and engine fixes.
 - Resend sending domain, so report emails reach any address.
 - Connect Vercel to GitHub so pushes to `main` deploy automatically.
 - The intake eval descriptions are all written by us. Replace some with real ones from customer conversations.

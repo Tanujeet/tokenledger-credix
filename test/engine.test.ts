@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,intakeSchema,type Line} from '../lib/engine';
+import {calculate,intakeSchema,models,quality,tasks,tier,type Line} from '../lib/engine';
 import {finalizeIntake} from '../lib/intake';
 
 const line:Line={model:'gpt-5.4',requests:1000000,input:2000,output:500,task:'Chat',quality:'Must stay frontier',prefix:0,batch:0};
@@ -110,4 +110,39 @@ test('retries intake once when the reply does not fit the schema, and not on oth
   assert.deepEqual(await run(misfit(),misfit(),Response.json({})),[400,2]);
   assert.deepEqual(await run(Response.json({error:{code:'other'}},{status:400})),[400,1]);
   assert.deepEqual(await run(Response.json({},{status:429})),[429,1]);
+});
+test('names both models when it recommends routing',()=>{
+  const names=new Set(models.map(model=>model.id));
+  const routed=models.flatMap(model=>[0,90].map(prefix=>row({model:model.id,quality:'Good enough is fine',prefix}))).filter(item=>item.levers.routing>0);
+  assert.ok(routed.length>0);
+  assert.ok(routed.every(item=>item.recommended.split(' + ').length===2&&item.recommended.split(' + ').every(id=>names.has(id))));
+});
+test('never recommends a setup that costs more than another eligible one after discounts',()=>{
+  // Lowest list price is openai/gpt-oss-120b, but deepseek-flash with its cached prefix costs less than half of that.
+  const cached=row({model:'deepseek-flash',task:'Summarisation',quality:'Good enough is fine',requests:100000,input:500,output:50,prefix:90});
+  assert.equal(cached.recommended,'deepseek-flash');
+  assert.ok(Math.abs(cached.optimized-9.093)<1e-6);
+  // The cost of a whole workload on one model, written out separately from the engine.
+  const own=(item:Line,model:(typeof models)[number])=>{
+    const batch=model.batch?item.batch/100:0;
+    const prefix=Math.floor(item.input*item.prefix/100);
+    const hit=model.read!==undefined&&prefix>=(model.floor??1)?prefix:0;
+    const cachedPrice=(model.write??model.input)*.1+(model.read??0)*.9;
+    const online=(item.input-hit)*model.input+hit*Math.min(model.input,cachedPrice)+item.output*model.output;
+    const batched=(item.input*model.input+item.output*model.output)*(model.batch??1);
+    return item.requests*(online*(1-batch)+batched*batch)/1e6;
+  };
+  for (const current of models) for (const level of quality) for (const task of tasks)
+    for (const [input,output] of [[500,50],[2000,500],[20000,500]]) for (const prefix of [0,50,90]) for (const batch of [0,50,100]) {
+      const item:Line={model:current.id,requests:100000,input,output,task,quality:level,prefix,batch};
+      const [result]=calculate([item]).rows;
+      const best=Math.min(own(item,current),...models
+        .filter(model=>!model.legacy&&tier(model,task)>=quality.indexOf(level)+1&&(!model.context||input+output<=model.context))
+        .map(model=>own(item,model)));
+      const saved=Object.values(result.levers).reduce((a,b)=>a+b,0);
+      const label=JSON.stringify(item);
+      assert.ok(result.optimized<=best+1e-6,label);
+      assert.ok(Object.values(result.levers).every(amount=>amount>=-1e-9),label);
+      assert.ok(Math.abs(result.baseline-result.optimized-saved)<1e-6,label);
+    }
 });

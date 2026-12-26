@@ -17,8 +17,10 @@ Run `npm test`. All tests are in `test/engine.test.ts` and run in CI on every pu
 13. A model's provider or size is corrected only when the wording is unambiguous.
 14. Model IDs the LLM made up are mapped onto the catalog.
 15. Intake retries once when the reply does not fit the schema, and not on other errors.
+16. A routing recommendation names two models from the catalog.
+17. Over thousands of workloads, no recommendation costs more after discounts than staying put or than another eligible model, no lever is negative, and the levers add up to the total savings.
 
-Tests 1–6 and 9 cover the cost engine. Tests 7, 8 and 10–15 cover LLM output validation, the intake request, its retry and its post-processing.
+Tests 1–6, 9, 16 and 17 cover the cost engine. Tests 7, 8 and 10–15 cover LLM output validation, the intake request, its retry and its post-processing.
 
 ## Live intake eval (not in CI)
 

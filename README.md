@@ -15,6 +15,7 @@ TokenLedger estimates LLM API spend for engineers and founders. It compares mode
 - Manual entry is always available. AI fills fields and leaves review to the user.
 - Public reports store structured usage separately from contact details. Anyone with the URL can read the usage data.
 - Caching uses only online requests because combining batch and cache discounts is provider-dependent.
+- Models are ranked by cost after batch and caching discounts, not by list price. A lower list price can still cost more than staying on the current model with its discounts.
 - Quality tiers narrow recommendations without a live eval. Teams should test recommended models on their own traffic.
 
 ## Screenshots
